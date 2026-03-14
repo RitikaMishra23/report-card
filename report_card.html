@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Little Gems School - Premium Report Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Knewave&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
+        .admin-box { background: white; padding: 25px; border-radius: 12px; max-width: 550px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .hidden { display: none !important; }
+        label { font-weight: bold; font-size: 11px; text-transform: uppercase; color: #666; display: block; margin-top: 10px;}
+        input { width: 100%; padding: 12px; margin: 5px 0 10px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-family: 'Montserrat'; }
+        
+        .btn { padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; font-size: 14px; text-transform: uppercase; color: white; margin-top: 10px; }
+        .btn-blue { background: #2d8cff; }
+        .btn-green { background: #28a745; }
+        .btn-orange { background: #fd7e14; }
+
+        /* 
+          PAPER SIZE: 23cm x 16.4cm (portrait: width=16.4cm, height=23cm)
+          At 96dpi screen: 1cm = 37.795px
+          16.4cm = ~620px wide, 23cm = ~869px tall
+          
+          For high-res download (scale:3), we use pixel values that map exactly.
+          We use 620px × 869px so at 3x scale = 1860×2607px
+        */
+
+        #printableArea {
+            width: 620px;
+            height: 869px;
+            padding: 22px 28px;
+            background: white;
+            margin: 20px auto;
+            border: 5px double #000;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Subtle Watermark */
+        #printableArea::before {
+            content: "LITTLE GEMS";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 80px;
+            font-family: 'Knewave';
+            color: rgba(0, 0, 0, 0.03);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-wrap { 
+            position: relative; 
+            z-index: 1; 
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 3px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .logo-box img {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            margin-right: 12px;
+        }
+
+        .school-text { text-align: center; }
+        .school-text h1 { 
+            margin: 0; 
+            font-family: 'Knewave', cursive; 
+            font-size: 38px; 
+            line-height: 1;
+        }
+        .school-text p { margin: 2px 0; font-size: 12px; font-weight: 700; color: #222; }
+
+        .student-meta { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 10px; 
+            font-size: 12px; 
+            font-weight: 700; 
+            background: #f9f9f9; 
+            padding: 8px 12px; 
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .exam-title {
+            text-align: center; 
+            font-weight: 700; 
+            margin-bottom: 10px; 
+            font-size: 14px; 
+            text-decoration: underline; 
+            letter-spacing: 1px;
+        }
+
+        .marks-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            font-size: 12px; 
+            background: rgba(255,255,255,0.8); 
+        }
+        .marks-table th { 
+            background: #333; 
+            color: white; 
+            text-transform: uppercase; 
+            padding: 8px 10px; 
+            border: 1.5px solid #000; 
+            font-size: 11px;
+        }
+        .marks-table td { 
+            border: 1.5px solid #000; 
+            padding: 7px 10px; 
+            text-align: center; 
+            font-weight: 700; 
+            font-size: 12px;
+        }
+        .marks-table td:first-child { text-align: left; padding-left: 16px; }
+
+        .grand-total-row td { background: #eee; }
+        
+        .result-info { 
+            margin-top: 12px; 
+            font-size: 12px; 
+            line-height: 1.9; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr;
+            background: #f9f9f9;
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .footer { 
+            margin-top: auto;
+            padding-top: 10px;
+            display: flex; 
+            justify-content: space-between; 
+        }
+        .sig { 
+            border-top: 2px solid #000; 
+            width: 160px; 
+            text-align: center; 
+            padding-top: 6px; 
+            font-weight: 900; 
+            font-size: 11px; 
+            text-transform: uppercase; 
+        }
+    </style>
+</head>
+<body>
+
+<div id="step1" class="admin-box">
+    <h2 style="font-family: 'Knewave'; text-align: center;">Setup Class</h2>
+    <label>Class</label><input id="in-class" value="Nursery">
+    <label>Exam Term</label><input id="in-term" value="Annual Examination 2026">
+    <label>Subjects (Comma separated)</label><input id="in-subs" value="Hindi, English, Maths, Oral, Drawing">
+    <label>Max Marks</label><input id="in-mm" value="100, 100, 100, 50, 50">
+    <button class="btn btn-blue" onclick="toStep2()">Next: Enter Marks</button>
+</div>
+
+<div id="step2" class="admin-box hidden">
+    <h2 style="font-family: 'Knewave'; text-align: center;">Student Data</h2>
+    <label>Student Name</label><input id="st-name">
+    <label>Attendance</label><input id="st-att">
+    <label>Remarks</label><input id="st-rem">
+    <div id="markInputs"></div>
+    <button class="btn btn-orange" onclick="updatePreview()">Refresh Preview</button>
+    <button class="btn btn-green" onclick="downloadImage()">Download Report Card</button>
+    <p style="font-size:11px; color:#888; text-align:center; margin-top:8px;">
+        Output size: 16.4cm × 23cm (fits cover exactly)
+    </p>
+</div>
+
+<div id="printableArea" class="hidden">
+    <div class="content-wrap" id="reportContent"></div>
+</div>
+
+<script>
+    function toStep2() {
+        const subs = document.getElementById('in-subs').value.split(',');
+        const mm = document.getElementById('in-mm').value.split(',');
+        const container = document.getElementById('markInputs');
+        container.innerHTML = "<h3>Marks Entry</h3>";
+        subs.forEach((s, i) => {
+            if(s.trim()) {
+                container.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-weight:700;">${s.trim()}</span>
+                    <input type="number" class="mv" data-s="${s.trim()}" data-m="${(mm[i]||'100').trim()}" style="width:80px; margin:0; padding:8px;">
+                </div>`;
+            }
+        });
+        document.getElementById('step1').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+    }
+
+    function updatePreview() {
+        const area = document.getElementById('printableArea');
+        const content = document.getElementById('reportContent');
+        let rows = ""; let gO = 0; let gM = 0;
+        
+        document.querySelectorAll('.mv').forEach(inp => {
+            const v = Number(inp.value || 0); const m = Number(inp.dataset.m);
+            gO += v; gM += m;
+            rows += `<tr><td>${inp.dataset.s}</td><td>${v}</td><td>${m}</td></tr>`;
+        });
+
+        content.innerHTML = `
+            <div class="header-container">
+                <div class="logo-box">
+                    <img src="littlegems.png" onerror="this.src='https://via.placeholder.com/90?text=LOGO'">
+                </div>
+                <div class="school-text">
+                    <h1>Little Gems School</h1>
+                    <p>817 MIG Sector-C, Barra World Bank, Kanpur</p>
+                    <p>Contact: 9889068880</p>
+                </div>
+            </div>
+
+            <div class="student-meta">
+                <span>STUDENT: ${document.getElementById('st-name').value}</span>
+                <span>CLASS: ${document.getElementById('in-class').value}</span>
+            </div>
+
+            <div class="exam-title">${document.getElementById('in-term').value}</div>
+
+            <table class="marks-table">
+                <thead><tr><th>Subject Name</th><th>Marks Obtained</th><th>Max Marks</th></tr></thead>
+                <tbody>${rows}</tbody>
+                <tr class="grand-total-row"><td>GRAND TOTAL</td><td>${gO}</td><td>${gM}</td></tr>
+            </table>
+
+            <div class="result-info">
+                <div><strong>PERCENTAGE:</strong> ${((gO/gM)*100).toFixed(1)}%</div>
+                <div><strong>ATTENDANCE:</strong> ${document.getElementById('st-att').value}</div>
+                <div style="grid-column: span 2;"><strong>REMARKS:</strong> ${document.getElementById('st-rem').value}</div>
+            </div>
+
+            <div class="footer">
+                <div class="sig">Class Teacher</div>
+                <div class="sig">Principal</div>
+            </div>
+        `;
+        area.classList.remove('hidden');
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function downloadImage() {
+        const area = document.getElementById('printableArea');
+        updatePreview();
+        area.classList.remove('hidden');
+
+        setTimeout(() => {
+            html2canvas(area, { 
+                scale: 3,          // 3x = ~869px*3 = high res
+                useCORS: true,
+                width: 620,        // exact px width (16.4cm @ 96dpi)
+                height: 869,       // exact px height (23cm @ 96dpi)
+                x: 0,
+                y: 0,
+                scrollX: 0,
+                scrollY: 0
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = (document.getElementById('st-name').value || 'Student') + '_Report.jpg';
+                link.href = canvas.toDataURL("image/jpeg", 0.98);
+                link.click();
+            });
+        }, 500);
+    }
+</script>
+</body>
+</html>
